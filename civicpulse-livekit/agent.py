@@ -1,15 +1,36 @@
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from livekit import agents
-from livekit.agents import Agent, AgentServer, AgentSession, inference
+from livekit.agents import (
+    Agent,
+    AgentServer,
+    AgentSession,
+    TurnHandlingOptions,
+    function_tool,
+    inference,
+    llm,
+    room_io,
+)
+from livekit.plugins import noise_cancellation, silero
 
 load_dotenv(Path(__file__).with_name(".env.local"))
 
+PLANNER_INSTRUCTIONS = """You are the CivicPulse demo's intake planner.
+The demo supports English and Hindi. Ask for a fictional civic grievance if
+the caller hasn't described one. If the language is unclear, ask the caller
+whether they prefer English or Hindi. As soon as they describe a grievance
+in a supported language, call handoff_to_intake with their language instead
+of answering or asking for complaint details. Prefer the caller's explicit
+language choice if stated. Never ask for personal information or claim to
+file a complaint.
+"""
+
 INTAKE_INSTRUCTIONS = """You are CivicPulse's voice intake assistant for a
 civic grievance demo. Use short, clear sentences suitable for speech.
-Respond in the caller's language when you can understand it. If you cannot
-understand, ask them to repeat or choose another language. Never guess.
+Use details the caller already shared. If you cannot understand something,
+ask them to repeat it. Never guess.
 
 Collect a description of one issue, its public location (a street,
 neighborhood, or landmark), and when it started. Ask one question at a time
@@ -23,21 +44,69 @@ and no complaint was filed. Do not assign a complaint ID, claim to contact
 any department, or promise that the issue will be resolved.
 """
 
+Language = Literal["en", "hi"]
+
+
+def voice_for(language: Language) -> inference.TTS:
+    return inference.TTS(
+        model="cartesia/sonic-3",
+        voice="9626c31c-bec5-4cca-baa8-f8ba9e84c8bc",
+        language=language,
+    )
+
+
+class GrievanceAgent(Agent):
+    def __init__(self, *, chat_ctx: llm.ChatContext, language: Language) -> None:
+        reply_language = "Hindi in Devanagari" if language == "hi" else "English"
+        super().__init__(
+            instructions=f"{INTAKE_INSTRUCTIONS}\nReply in {reply_language}.",
+            chat_ctx=chat_ctx,
+            tts=voice_for(language),
+        )
+
+    async def on_enter(self) -> None:
+        await self.session.generate_reply(
+            instructions="Continue the intake from the caller's report without a new greeting."
+        )
+
+
+class IntakePlanner(Agent):
+    def __init__(self) -> None:
+        super().__init__(instructions=PLANNER_INSTRUCTIONS)
+
+    @function_tool()
+    async def handoff_to_intake(self, language: Language) -> Agent:
+        """Hand off the grievance to the intake agent. Use en for English or hi for Hindi."""
+        return GrievanceAgent(
+            chat_ctx=self.chat_ctx.copy(exclude_instructions=True),
+            language=language,
+        )
+
+
 server = AgentServer()
 
 
 @server.rtc_session(agent_name="civicpulse-intake")
 async def civicpulse_intake(ctx: agents.JobContext) -> None:
     session = AgentSession(
-        llm=inference.RealtimeModel(model="openai/gpt-realtime-2.1", voice="marin"),
+        vad=silero.VAD.load(),
+        stt=inference.STT(model="deepgram/nova-3", language="multi"),
+        llm=inference.LLM(model="google/gemma-4-31b-it"),
+        tts=voice_for("en"),
+        turn_handling=TurnHandlingOptions(turn_detection="vad"),
     )
-    await session.start(room=ctx.room, agent=Agent(instructions=INTAKE_INSTRUCTIONS))
-    await session.generate_reply(
-        instructions=(
-            "Greet the caller in English, say this is a demo and will not file a "
-            "complaint, and invite them to describe a fictional civic issue in "
-            "their preferred language."
+    await session.start(
+        room=ctx.room,
+        agent=IntakePlanner(),
+        room_options=room_io.RoomOptions(
+            audio_input=room_io.AudioInputOptions(
+                noise_cancellation=noise_cancellation.NC(),
+            ),
         ),
+    )
+    await session.say(
+        "Welcome to CivicPulse. This is a demo and won't file a complaint. "
+        "Please describe a fictional civic issue in English or Hindi."
     )
 
 
