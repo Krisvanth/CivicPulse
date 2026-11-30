@@ -1,0 +1,2 @@
+livekit-agents>=1.5.2,<2
+python-dotenv>=1,<2
