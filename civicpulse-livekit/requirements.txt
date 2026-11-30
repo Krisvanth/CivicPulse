@@ -1,3 +1,5 @@
+aiohttp>=3.10,<4
 livekit-agents[silero]>=1.9,<2
+livekit-api>=1.2,<2
 livekit-plugins-noise-cancellation>=0.3,<0.4
 python-dotenv>=1,<2

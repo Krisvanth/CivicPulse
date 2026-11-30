@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CivicPulse | Voice intake</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/livekit.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">CivicPulse</p>
+      <h1>Report a civic issue</h1>
+      <p>Describe your issue by voice or text in English or Hindi.</p>
+    </header>
+    <section aria-label="Conversation controls">
+      <div class="controls">
+        <button id="start" type="button">Start conversation</button>
+        <button id="mic" type="button" disabled>Enable microphone</button>
+        <button id="end" type="button" disabled>End call</button>
+        <button id="playback" type="button" hidden>Enable speaker audio</button>
+      </div>
+      <p id="status" role="status">Ready to start.</p>
+      <p id="notice" role="status"></p>
+    </section>
+    <section aria-labelledby="transcript-title">
+      <h2 id="transcript-title">Transcript</h2>
+      <ol id="transcript" role="log" aria-label="Conversation transcript"></ol>
+      <form id="message">
+        <label for="text">Type a message</label>
+        <div class="controls">
+          <input id="text" maxlength="1000" autocomplete="off" disabled>
+          <button id="send" disabled>Send</button>
+        </div>
+      </form>
+    </section>
+    <div id="audio" hidden></div>
+  </main>
+</body>
+</html>

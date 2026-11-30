@@ -9,6 +9,7 @@ from livekit.agents import (
     AgentSession,
     TurnHandlingOptions,
     function_tool,
+    get_job_context,
     inference,
     llm,
     room_io,
@@ -17,8 +18,8 @@ from livekit.plugins import noise_cancellation, silero
 
 load_dotenv(Path(__file__).with_name(".env.local"))
 
-PLANNER_INSTRUCTIONS = """You are the CivicPulse demo's intake planner.
-The demo supports English and Hindi. Ask for a fictional civic grievance if
+PLANNER_INSTRUCTIONS = """You are CivicPulse's intake planner.
+CivicPulse supports English and Hindi. Ask for a civic grievance if
 the caller hasn't described one. If the language is unclear, ask the caller
 whether they prefer English or Hindi. As soon as they describe a grievance
 in a supported language, call handoff_to_intake with their language instead
@@ -27,8 +28,8 @@ language choice if stated. Never ask for personal information or claim to
 file a complaint.
 """
 
-INTAKE_INSTRUCTIONS = """You are CivicPulse's voice intake assistant for a
-civic grievance demo. Use short, clear sentences suitable for speech.
+INTAKE_INSTRUCTIONS = """You are CivicPulse's voice intake assistant.
+Use short, clear sentences suitable for speech.
 Use details the caller already shared. If you cannot understand something,
 ask them to repeat it. Never guess.
 
@@ -39,9 +40,9 @@ Do not ask for names, contact details, ID numbers, or home addresses.
 
 Read back the details and ask the caller to confirm or correct them.
 If corrected, read back the updated summary before asking again.
-After confirmation, thank the caller and state clearly that this was a demo
-and no complaint was filed. Do not assign a complaint ID, claim to contact
-any department, or promise that the issue will be resolved.
+After confirmation, simply thank the caller for confirming.
+Do not claim to have filed a complaint or contacted a department.
+Do not assign a complaint ID or promise resolution.
 """
 
 Language = Literal["en", "hi"]
@@ -65,6 +66,9 @@ class GrievanceAgent(Agent):
         )
 
     async def on_enter(self) -> None:
+        ctx = get_job_context(required=False)
+        if ctx and ctx.room.isconnected():
+            await ctx.room.local_participant.set_attributes({"civicpulse.stage": "intake"})
         await self.session.generate_reply(
             instructions="Continue the intake from the caller's report without a new greeting."
         )
@@ -104,9 +108,11 @@ async def civicpulse_intake(ctx: agents.JobContext) -> None:
             ),
         ),
     )
+    if ctx.room.isconnected():
+        await ctx.room.local_participant.set_attributes({"civicpulse.stage": "planner"})
     await session.say(
-        "Welcome to CivicPulse. This is a demo and won't file a complaint. "
-        "Please describe a fictional civic issue in English or Hindi."
+        "Welcome to CivicPulse. "
+        "Please describe a civic issue in English or Hindi."
     )
 
 

@@ -1,7 +1,7 @@
 # CivicPulse LiveKit voice prototype
 
 ```text
-Browser mic (Agent Console) -> LiveKit Cloud room -> Krisp noise cancellation
+Browser mic (CivicPulse page or Agent Console) -> LiveKit room -> Krisp noise cancellation
     -> Silero VAD (speech and turn boundaries) + Deepgram Nova-3 STT (transcript)
     -> IntakePlanner (Gemma 4 LLM) -> GrievanceAgent (in-session handoff)
     -> Cartesia Sonic 3 TTS -> LiveKit room -> browser speakers
@@ -23,12 +23,13 @@ Use fictional reports only: audio is processed by cloud services.
 
 ## Run locally (Windows PowerShell)
 
-Use Python 3.12 and a [LiveKit Cloud](https://cloud.livekit.io/) project with
-LiveKit Inference available. Run these commands from this folder:
+Use Python 3.12, Node.js (for npm), and a [LiveKit Cloud](https://cloud.livekit.io/)
+project with LiveKit Inference available. Run these commands from this folder:
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm ci
 Copy-Item .env.example .env.local
 ```
 
@@ -40,21 +41,38 @@ Do not commit that file. No separate OpenAI key is needed.
 .\.venv\Scripts\python.exe agent.py dev
 ```
 
-Wait for the worker to register. In the **same** LiveKit Cloud project's Agents
-dashboard, open [Agent Console](https://docs.livekit.io/testing/agent-console/),
-select or enter `civicpulse-intake` as the agent name, start a session, and
-allow microphone access.
+Wait for the worker to register. In a second terminal in this folder, run:
+
+```powershell
+.\.venv\Scripts\python.exe web.py
+```
+
+Open [the local CivicPulse page](http://127.0.0.1:8080), select **Start conversation**,
+and grant microphone access. If the microphone is unavailable, you can type once
+the planner connects. **Mute microphone** stops sending your voice and **End call**
+disconnects from LiveKit. Each call gets a new room; the page keeps the transcript
+only in memory and clears it when a new call starts. Voice and text are sent to
+LiveKit Cloud and its configured inference providers.
+
+The local server issues short-lived, room-scoped tokens and never sends the API
+secret to the browser. It listens only on loopback; do not expose it through a
+tunnel or proxy. The page has a single conversation mode and does not preconnect
+or run a scripted simulation.
+
+For detailed tool events and timings, use the [LiveKit Agent Console](https://docs.livekit.io/testing/agent-console/)
+in the same Cloud project and dispatch `civicpulse-intake`.
 
 ## Browser smoke test
 
 1. Say: "There's no water supply near the fictional Cedar Park."
-2. In the Console, check for a transcript and the `handoff_to_intake` tool
-   call. The intake agent should ask when it started without repeating the
-   location question. Answer "three days ago."
+2. Check that the transcript appears and the status changes from
+   **Intake planner** to **Grievance intake agent**. The agent should ask
+   when it started without repeating the location question. Answer "three days ago."
 3. Correct the readback to "two days ago." Check that the agent reads back
    the updated information before asking you to confirm again.
-4. Confirm and check that the agent says no report was filed.
+4. Confirm and check that the agent thanks you without claiming to have filed the report.
 5. In a separate session, describe a fictional issue in Hindi. Check that
-   the handoff chooses `hi` and the spoken reply reads the issue back accurately.
-6. With light background noise, check that silence doesn't trigger a reply
-   and that a spoken report still yields a usable transcript.
+   the spoken reply is in Hindi and reads the issue back accurately.
+6. Deny microphone access and repeat with typed input. Check that the page
+   reports the missing microphone, sends the typed message, and shows the reply.
+7. End the call and confirm the microphone stops and Start becomes available again.
