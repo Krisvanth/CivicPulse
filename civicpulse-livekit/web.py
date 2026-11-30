@@ -58,7 +58,7 @@ def create_app(url: str, api_key: str, api_secret: str) -> web.Application:
             ))
             .with_room_config(RoomConfiguration(
                 departure_timeout=10,
-                agents=[RoomAgentDispatch(agent_name="civicpulse-intake")],
+                agents=[RoomAgentDispatch(agent_name="civicpulse-browser-intake")],
             ))
             .to_jwt()
         )

@@ -1,7 +1,6 @@
 import json
 import os
 from pathlib import Path
-from typing import Literal
 
 from dotenv import load_dotenv
 from livekit import agents
@@ -21,20 +20,19 @@ from livekit.plugins import noise_cancellation, silero
 
 from civicpulse.container import CivicPulseContainer, build_container
 from civicpulse.livekit_adapter import LiveKitOrchestratorAdapter
+from languages import LANGUAGES, Language
 
 load_dotenv(Path(__file__).with_name(".env.local"))
 
-PLANNER_INSTRUCTIONS = """You are CivicPulse's intake planner.
-CivicPulse supports English and Hindi. Ask for a civic grievance if
-the caller hasn't described one. If the language is unclear, ask the caller
-whether they prefer English or Hindi. As soon as they describe a grievance
-in a supported language, call handoff_to_intake with their language instead
-of answering or asking for complaint details. Prefer the caller's explicit
-language choice if stated. Never ask for personal information or claim to
-file a complaint.
+PLANNER_INSTRUCTIONS = f"""You are CivicPulse's intake planner.
+Supported languages: {", ".join(LANGUAGES.values())}.
+Ask for a civic grievance if the caller hasn't described one. Infer the
+language from the report, not from a greeting or a place name. If the language
+is unclear, ask the caller to repeat or describe the issue in more detail.
+As soon as they describe a grievance in a supported language, call
+handoff_to_intake with that language instead of asking for complaint details.
+Never ask for personal information or claim to file a complaint.
 """
-
-Language = Literal["en", "hi"]
 
 _container: CivicPulseContainer | None = None
 
@@ -44,7 +42,6 @@ def get_container() -> CivicPulseContainer:
     if _container is None:
         _container = build_container()
     return _container
-
 
 def voice_for(language: Language) -> inference.TTS:
     return inference.TTS(
@@ -116,7 +113,7 @@ class IntakePlanner(Agent):
 
     @function_tool()
     async def handoff_to_intake(self, language: Language) -> Agent:
-        """Hand off the grievance to the intake agent. Use en for English or hi for Hindi."""
+        """Hand off the grievance to the intake agent using the caller's language code."""
         return GrievanceAgent(
             chat_ctx=self.chat_ctx.copy(exclude_instructions=True),
             language=language,
@@ -127,7 +124,7 @@ class IntakePlanner(Agent):
 server = AgentServer()
 
 
-@server.rtc_session(agent_name="civicpulse-intake")
+@server.rtc_session(agent_name="civicpulse-browser-intake")
 async def civicpulse_intake(ctx: agents.JobContext) -> None:
     session_id = ctx.room.name or ctx.job.id
     session = AgentSession(

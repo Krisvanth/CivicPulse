@@ -12,7 +12,9 @@ Browser mic (CivicPulse page or Agent Console) -> LiveKit room -> Krisp noise ca
 
 ## Architecture
 
-- **Existing LiveKit voice transport (preserved)**: `agent.py` keeps Krisp noise cancellation, Silero VAD, Deepgram Nova-3 multilingual STT, and Cartesia Sonic 3 TTS (`en` and `hi`). `GrievanceAgent.llm_node` delegates turns through `civicpulse/livekit_adapter.py` to `ComplaintOrchestrator`.
+Supported languages (auto-detected): English, Hindi, Kannada, Tamil, Telugu, Marathi, and Bengali.
+
+- **Existing LiveKit voice transport (preserved)**: `agent.py` keeps Krisp noise cancellation, Silero VAD, Deepgram Nova-3 multilingual STT, and Cartesia Sonic 3 TTS (agent name `civicpulse-browser-intake`). `GrievanceAgent.llm_node` delegates turns through `civicpulse/livekit_adapter.py` to `ComplaintOrchestrator`.
 - **Dynamic YAML Skills (`skills/`)**: 23 complaint skills across 8 departments (Roads & Infrastructure, Water Supply & Drainage, Sanitation & Waste Management, Streetlight Management, Public Health, Transportation, Education, Electricity & Utilities), loaded and validated by `civicpulse/skills/loader.py`.
 - **Agentic Orchestrator (`civicpulse/orchestrator/`)**: Uses an OpenAI-compatible async LLM client (`civicpulse/llm/client.py`) for intent detection, dynamic skill loading (including mid-conversation category switches), conversational extraction, and follow-up questions. Application code deterministically handles Pydantic validation, priority scoring, confirmation gating, persistence, and email dispatch.
 - **SQLite Persistence (`civicpulse/db/`)**: SQLAlchemy 2.0 ORM backed by `civicpulse.db` with `complaints`, `complaint_history`, `department_registry`, and `email_logs`, transactional status transitions, and idempotency keys.
@@ -84,4 +86,3 @@ Edit `.env.local` (never commit it) and set:
 cd civicpulse-livekit
 .venv/bin/pytest -v
 ```
-
