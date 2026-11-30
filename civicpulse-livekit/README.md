@@ -9,9 +9,12 @@ Browser mic (CivicPulse page or Agent Console) -> LiveKit room -> Krisp noise ca
 
 Silero and streaming STT both consume the cleaned audio. VAD decides when the
 caller has finished a turn; the planner receives the transcript, not the audio.
-The planner greets in English, then hands off to the intake agent with the
-existing conversation history and the chosen language (English or Hindi). The
-intake agent asks for missing details and reads the report back for confirmation.
+The planner greets in English, detects the language from the first report, then
+hands off to the intake agent with the conversation history and reply language.
+The intake agent asks for missing details and reads the report back for confirmation.
+
+Supported languages: English, Hindi, Kannada, Tamil, Telugu, Marathi, and
+Bengali. No language selection is needed.
 
 The integration point for future grievance logic is the `handoff_to_intake`
 tool in `agent.py`: replace the demo `GrievanceAgent` there while keeping the
@@ -60,7 +63,7 @@ tunnel or proxy. The page has a single conversation mode and does not preconnect
 or run a scripted simulation.
 
 For detailed tool events and timings, use the [LiveKit Agent Console](https://docs.livekit.io/testing/agent-console/)
-in the same Cloud project and dispatch `civicpulse-intake`.
+in the same Cloud project and dispatch `civicpulse-browser-intake`.
 
 ## Browser smoke test
 
@@ -71,8 +74,8 @@ in the same Cloud project and dispatch `civicpulse-intake`.
 3. Correct the readback to "two days ago." Check that the agent reads back
    the updated information before asking you to confirm again.
 4. Confirm and check that the agent thanks you without claiming to have filed the report.
-5. In a separate session, describe a fictional issue in Hindi. Check that
-   the spoken reply is in Hindi and reads the issue back accurately.
+5. In separate sessions, describe a fictional issue in each supported language.
+   Check that the transcript, spoken follow-up, and readback use that language.
 6. Deny microphone access and repeat with typed input. Check that the page
    reports the missing microphone, sends the typed message, and shows the reply.
 7. End the call and confirm the microphone stops and Start becomes available again.

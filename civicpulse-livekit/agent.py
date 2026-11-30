@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import Literal
 
 from dotenv import load_dotenv
 from livekit import agents
@@ -16,16 +15,18 @@ from livekit.agents import (
 )
 from livekit.plugins import noise_cancellation, silero
 
+from languages import LANGUAGES, Language
+
 load_dotenv(Path(__file__).with_name(".env.local"))
 
-PLANNER_INSTRUCTIONS = """You are CivicPulse's intake planner.
-CivicPulse supports English and Hindi. Ask for a civic grievance if
-the caller hasn't described one. If the language is unclear, ask the caller
-whether they prefer English or Hindi. As soon as they describe a grievance
-in a supported language, call handoff_to_intake with their language instead
-of answering or asking for complaint details. Prefer the caller's explicit
-language choice if stated. Never ask for personal information or claim to
-file a complaint.
+PLANNER_INSTRUCTIONS = f"""You are CivicPulse's intake planner.
+Supported languages: {", ".join(LANGUAGES.values())}.
+Ask for a civic grievance if the caller hasn't described one. Infer the
+language from the report, not from a greeting or a place name. If the language
+is unclear, ask the caller to repeat or describe the issue in more detail.
+As soon as they describe a grievance in a supported language, call
+handoff_to_intake with that language instead of asking for complaint details.
+Never ask for personal information or claim to file a complaint.
 """
 
 INTAKE_INSTRUCTIONS = """You are CivicPulse's voice intake assistant.
@@ -45,9 +46,6 @@ Do not claim to have filed a complaint or contacted a department.
 Do not assign a complaint ID or promise resolution.
 """
 
-Language = Literal["en", "hi"]
-
-
 def voice_for(language: Language) -> inference.TTS:
     return inference.TTS(
         model="cartesia/sonic-3",
@@ -58,9 +56,9 @@ def voice_for(language: Language) -> inference.TTS:
 
 class GrievanceAgent(Agent):
     def __init__(self, *, chat_ctx: llm.ChatContext, language: Language) -> None:
-        reply_language = "Hindi in Devanagari" if language == "hi" else "English"
+        reply_language = LANGUAGES[language]
         super().__init__(
-            instructions=f"{INTAKE_INSTRUCTIONS}\nReply in {reply_language}.",
+            instructions=f"{INTAKE_INSTRUCTIONS}\nReply in {reply_language}, using its native script.",
             chat_ctx=chat_ctx,
             tts=voice_for(language),
         )
@@ -80,7 +78,7 @@ class IntakePlanner(Agent):
 
     @function_tool()
     async def handoff_to_intake(self, language: Language) -> Agent:
-        """Hand off the grievance to the intake agent. Use en for English or hi for Hindi."""
+        """Hand off the grievance to the intake agent using the caller's language code."""
         return GrievanceAgent(
             chat_ctx=self.chat_ctx.copy(exclude_instructions=True),
             language=language,
@@ -90,7 +88,7 @@ class IntakePlanner(Agent):
 server = AgentServer()
 
 
-@server.rtc_session(agent_name="civicpulse-intake")
+@server.rtc_session(agent_name="civicpulse-browser-intake")
 async def civicpulse_intake(ctx: agents.JobContext) -> None:
     session = AgentSession(
         vad=silero.VAD.load(),
@@ -110,10 +108,7 @@ async def civicpulse_intake(ctx: agents.JobContext) -> None:
     )
     if ctx.room.isconnected():
         await ctx.room.local_participant.set_attributes({"civicpulse.stage": "planner"})
-    await session.say(
-        "Welcome to CivicPulse. "
-        "Please describe a civic issue in English or Hindi."
-    )
+    await session.say("Welcome to CivicPulse. Please describe your civic issue.")
 
 
 if __name__ == "__main__":
