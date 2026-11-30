@@ -1,0 +1,68 @@
+skill_id: sanitation/garbage_collection
+department_key: sanitation
+department_name: Sanitation & Waste Management
+category: Garbage accumulation
+description: Uncollected household or street garbage heaps and missed municipal waste collection rounds.
+keywords:
+  - garbage
+  - trash
+  - waste
+  - rubbish
+  - कचरा
+  - कूड़ा
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - waste_type
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the street, ward, or landmark where garbage has accumulated.
+  - Ask how long waste collection has been missed or garbage has piled up.
+  - Ask how severe the accumulation is (e.g., blocking road, foul odor, stray animals).
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Rotting waste near school, hospital, or blocking road"]
+    keywords: ["hospital", "school", "rotting", "blocking", "medical waste"]
+  - level: HIGH
+    conditions: ["Large pile uncollected for several days"]
+    keywords: ["days", "foul smell", "severe", "huge pile"]
+  - level: MEDIUM
+    conditions: ["Missed regular pickup"]
+    keywords: ["missed", "moderate", "pile"]
+  - level: LOW
+    conditions: ["Minor roadside litter"]
+    keywords: ["minor", "small"]
+routing:
+  department_key: sanitation
+  department_name: Sanitation & Waste Management
+  default_email: sanitation@civicpulse.test
+  jurisdiction: Municipal Solid Waste Management Division
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Garbage Accumulation Complaint {complaint_id} - {location}"
+  required_action: Dispatch waste collection vehicle and sanitation crew to clear accumulated garbage and disinfect the spot.
+  include_fields: [location, landmark, waste_type, description, severity, duration]

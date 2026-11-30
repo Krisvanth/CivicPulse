@@ -1,0 +1,69 @@
+skill_id: electricity/exposed_wires
+department_key: electricity
+department_name: Electricity & Utilities
+category: Exposed electrical wires
+description: Hanging, snapped, uninsulated, or sparking overhead/underground live electrical cables posing electrocution risk.
+keywords:
+  - exposed wire
+  - exposed wires
+  - live wire
+  - hanging wire
+  - loose cable
+  - खुला तार
+  - बिजली का तार
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - pole_or_landmark
+  - sparking_active
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the exact street or landmark where the exposed wire is located.
+  - Ask if the wire is sparking, touching water, or within reach of pedestrians/children.
+  - Ask how long the wire has been exposed.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Live snapped wire on ground, sparking, near water, or within human reach"]
+    keywords: ["live", "sparking", "ground", "shock", "water", "children", "emergency"]
+  - level: HIGH
+    conditions: ["Low-hanging uninsulated wire or open junction box"]
+    keywords: ["hanging", "open box", "exposed", "severe", "dangerous"]
+  - level: MEDIUM
+    conditions: ["Loose insulated cable needing securing"]
+    keywords: ["loose", "sagging", "moderate"]
+  - level: LOW
+    conditions: ["Minor cable cover wear"]
+    keywords: ["minor"]
+routing:
+  department_key: electricity
+  department_name: Electricity & Utilities
+  default_email: electricity@civicpulse.test
+  jurisdiction: Municipal Electricity & Utility Distribution Desk
+  sla_hours: 6
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Exposed Electrical Wires {complaint_id} - {location}"
+  required_action: Dispatch emergency electrical safety crew immediately to isolate live circuits and secure exposed wiring.
+  include_fields: [location, pole_or_landmark, sparking_active, description, severity, duration]

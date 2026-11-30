@@ -1,3 +1,5 @@
+import json
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -7,6 +9,7 @@ from livekit.agents import (
     Agent,
     AgentServer,
     AgentSession,
+    ModelSettings,
     TurnHandlingOptions,
     function_tool,
     get_job_context,
@@ -15,6 +18,9 @@ from livekit.agents import (
     room_io,
 )
 from livekit.plugins import noise_cancellation, silero
+
+from civicpulse.container import CivicPulseContainer, build_container
+from civicpulse.livekit_adapter import LiveKitOrchestratorAdapter
 
 load_dotenv(Path(__file__).with_name(".env.local"))
 
@@ -28,24 +34,16 @@ language choice if stated. Never ask for personal information or claim to
 file a complaint.
 """
 
-INTAKE_INSTRUCTIONS = """You are CivicPulse's voice intake assistant.
-Use short, clear sentences suitable for speech.
-Use details the caller already shared. If you cannot understand something,
-ask them to repeat it. Never guess.
-
-Collect a description of one issue, its public location (a street,
-neighborhood, or landmark), and when it started. Ask one question at a time
-and only ask for missing details. If the date is unknown, accept that.
-Do not ask for names, contact details, ID numbers, or home addresses.
-
-Read back the details and ask the caller to confirm or correct them.
-If corrected, read back the updated summary before asking again.
-After confirmation, simply thank the caller for confirming.
-Do not claim to have filed a complaint or contacted a department.
-Do not assign a complaint ID or promise resolution.
-"""
-
 Language = Literal["en", "hi"]
+
+_container: CivicPulseContainer | None = None
+
+
+def get_container() -> CivicPulseContainer:
+    global _container
+    if _container is None:
+        _container = build_container()
+    return _container
 
 
 def voice_for(language: Language) -> inference.TTS:
@@ -57,10 +55,21 @@ def voice_for(language: Language) -> inference.TTS:
 
 
 class GrievanceAgent(Agent):
-    def __init__(self, *, chat_ctx: llm.ChatContext, language: Language) -> None:
-        reply_language = "Hindi in Devanagari" if language == "hi" else "English"
+    """Orchestrator-backed grievance intake agent using LiveKit's existing STT/TTS."""
+
+    def __init__(
+        self,
+        *,
+        chat_ctx: llm.ChatContext,
+        language: Language,
+        session_id: str,
+        adapter: LiveKitOrchestratorAdapter | None = None,
+    ) -> None:
+        self._language: Language = language
+        self._session_id = session_id
+        self._adapter = adapter or LiveKitOrchestratorAdapter(get_container().orchestrator)
         super().__init__(
-            instructions=f"{INTAKE_INSTRUCTIONS}\nReply in {reply_language}.",
+            instructions="CivicPulse agentic complaint intake.",
             chat_ctx=chat_ctx,
             tts=voice_for(language),
         )
@@ -73,9 +82,36 @@ class GrievanceAgent(Agent):
             instructions="Continue the intake from the caller's report without a new greeting."
         )
 
+    async def llm_node(
+        self,
+        chat_ctx: llm.ChatContext,
+        tools: list[llm.Tool],
+        model_settings: ModelSettings,
+    ) -> str:
+        reply_text, response = await self._adapter.process_chat_context(
+            session_id=self._session_id,
+            chat_ctx=chat_ctx,
+            language=self._language,
+        )
+        ctx = get_job_context(required=False)
+        if ctx and ctx.room.isconnected() and response is not None:
+            attrs = {"civicpulse.stage": response.stage or "intake"}
+            if response.department:
+                attrs["civicpulse.department"] = response.department
+            if response.complaint_id:
+                attrs["civicpulse.complaint_id"] = response.complaint_id
+            await ctx.room.local_participant.set_attributes(attrs)
+            if response.email_preview is not None:
+                await ctx.room.local_participant.send_text(
+                    json.dumps(response.email_preview.model_dump(mode="json")),
+                    topic="civicpulse.email",
+                )
+        return reply_text
+
 
 class IntakePlanner(Agent):
-    def __init__(self) -> None:
+    def __init__(self, *, session_id: str) -> None:
+        self._session_id = session_id
         super().__init__(instructions=PLANNER_INSTRUCTIONS)
 
     @function_tool()
@@ -84,6 +120,7 @@ class IntakePlanner(Agent):
         return GrievanceAgent(
             chat_ctx=self.chat_ctx.copy(exclude_instructions=True),
             language=language,
+            session_id=self._session_id,
         )
 
 
@@ -92,6 +129,7 @@ server = AgentServer()
 
 @server.rtc_session(agent_name="civicpulse-intake")
 async def civicpulse_intake(ctx: agents.JobContext) -> None:
+    session_id = ctx.room.name or ctx.job.id
     session = AgentSession(
         vad=silero.VAD.load(),
         stt=inference.STT(model="deepgram/nova-3", language="multi"),
@@ -101,7 +139,7 @@ async def civicpulse_intake(ctx: agents.JobContext) -> None:
     )
     await session.start(
         room=ctx.room,
-        agent=IntakePlanner(),
+        agent=IntakePlanner(session_id=session_id),
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
                 noise_cancellation=noise_cancellation.NC(),
@@ -110,11 +148,17 @@ async def civicpulse_intake(ctx: agents.JobContext) -> None:
     )
     if ctx.room.isconnected():
         await ctx.room.local_participant.set_attributes({"civicpulse.stage": "planner"})
-    await session.say(
-        "Welcome to CivicPulse. "
-        "Please describe a civic issue in English or Hindi."
-    )
 
 
 if __name__ == "__main__":
+    if not (
+        os.environ.get("LIVEKIT_URL")
+        and os.environ.get("LIVEKIT_API_KEY")
+        and os.environ.get("LIVEKIT_API_SECRET")
+    ):
+        print(
+            "CivicPulse voice worker: LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET "
+            "are not set. Skipping LiveKit worker startup (set keys in .env to enable voice)."
+        )
+        raise SystemExit(0)
     agents.cli.run_app(server)

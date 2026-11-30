@@ -1,0 +1,73 @@
+skill_id: roads_infrastructure/pothole
+department_key: roads_infrastructure
+department_name: Roads & Infrastructure
+category: Potholes
+description: Deep or hazardous potholes on public roads causing traffic disruption or accident risk.
+keywords:
+  - pothole
+  - potholes
+  - crater
+  - road hole
+  - gaddha
+  - गड्ढा
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - road_name
+  - traffic_impact
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+    max_length: 120
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+    max_length: 300
+  description:
+    field_type: string
+    min_length: 10
+    max_length: 1000
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+    max_length: 120
+follow_up_instructions:
+  - Ask where the pothole is located (street, junction, or nearby landmark) if missing.
+  - Ask how severe or dangerous it is (e.g., causing accidents, deep waterlogging, or minor wear).
+  - Ask how long the pothole has been present.
+  - Ask for the citizen's name and phone number for complaint registration and updates.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Accidents reported", "Main arterial road blocked", "Very deep crater near school or hospital"]
+    keywords: ["accident", "injury", "huge", "highway", "hospital", "school", "collapsed"]
+  - level: HIGH
+    conditions: ["Severe traffic slowdown", "Multiple large potholes"]
+    keywords: ["deep", "major", "waterlogged", "dangerous", "severe"]
+  - level: MEDIUM
+    conditions: ["Moderate road damage affecting daily commuters"]
+    keywords: ["moderate", "bumpy", "weeks"]
+  - level: LOW
+    conditions: ["Small surface pothole on low-traffic lane"]
+    keywords: ["small", "minor"]
+routing:
+  department_key: roads_infrastructure
+  department_name: Roads & Infrastructure
+  default_email: roads@civicpulse.test
+  jurisdiction: Municipal Public Works Division
+  sla_hours: 48
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Pothole Complaint {complaint_id} - {location}"
+  required_action: Inspect the reported road section, barricade if hazardous, and complete pothole patching within SLA.
+  include_fields: [location, road_name, landmark, description, severity, duration, traffic_impact]

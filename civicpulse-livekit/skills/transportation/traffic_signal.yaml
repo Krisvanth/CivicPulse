@@ -1,0 +1,67 @@
+skill_id: transportation/traffic_signal
+department_key: transportation
+department_name: Transportation
+category: Traffic signal failures
+description: Non-working, stuck, or mistimed traffic signals causing congestion or intersection hazards.
+keywords:
+  - traffic signal
+  - traffic light
+  - red light
+  - signal not working
+  - ट्रैफिक सिग्नल
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - junction_name
+  - signal_behavior
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the exact intersection or junction name.
+  - Ask how the signal is malfunctioning (completely off, stuck on red/green, conflicting lights) and how severe the traffic risk is.
+  - Ask how long the signal has been malfunctioning.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Conflicting green signals or major junction signal completely dead"]
+    keywords: ["conflicting", "accident", "major junction", "completely off", "emergency"]
+  - level: HIGH
+    conditions: ["Stuck signal causing heavy jam"]
+    keywords: ["stuck", "jam", "severe", "gridlock"]
+  - level: MEDIUM
+    conditions: ["Pedestrian signal or countdown timer broken"]
+    keywords: ["timer", "pedestrian", "moderate"]
+  - level: LOW
+    conditions: ["Minor timing adjustment needed"]
+    keywords: ["minor", "timing"]
+routing:
+  department_key: transportation
+  department_name: Transportation
+  default_email: transport@civicpulse.test
+  jurisdiction: Municipal Traffic Engineering Cell
+  sla_hours: 12
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Traffic Signal Failure {complaint_id} - {location}"
+  required_action: Dispatch traffic signal maintenance technician immediately and alert traffic police for manual control if needed.
+  include_fields: [location, junction_name, signal_behavior, description, severity, duration]

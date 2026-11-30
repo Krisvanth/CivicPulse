@@ -1,0 +1,68 @@
+skill_id: electricity/power_outage
+department_key: electricity
+department_name: Electricity & Utilities
+category: Power outages
+description: Unscheduled electricity blackouts, frequent tripping, or severe voltage fluctuations in a locality.
+keywords:
+  - power outage
+  - power cut
+  - no electricity
+  - blackout
+  - बिजली नहीं है
+  - बिजली गुल
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - feeder_or_area
+  - affected_houses
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the locality, street, or landmark affected by the power outage.
+  - Ask how long the electricity has been out.
+  - Ask how severe the outage is (e.g., whole block affected, medical needs, voltage surges).
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Prolonged blackout affecting hospital, water pumping, or large residential zone"]
+    keywords: ["hospital", "emergency", "entire area", "hours", "medical"]
+  - level: HIGH
+    conditions: ["Complete outage for several hours or repeated tripping"]
+    keywords: ["no power", "blackout", "severe", "tripping"]
+  - level: MEDIUM
+    conditions: ["Frequent short cuts or voltage fluctuation"]
+    keywords: ["fluctuation", "frequent", "moderate"]
+  - level: LOW
+    conditions: ["Brief isolated flicker"]
+    keywords: ["minor", "brief"]
+routing:
+  department_key: electricity
+  department_name: Electricity & Utilities
+  default_email: electricity@civicpulse.test
+  jurisdiction: Municipal Electricity & Utility Distribution Desk
+  sla_hours: 12
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Power Outage Complaint {complaint_id} - {location}"
+  required_action: Dispatch line crew to inspect the affected feeder/phase and restore stable power supply.
+  include_fields: [location, feeder_or_area, affected_houses, description, severity, duration]

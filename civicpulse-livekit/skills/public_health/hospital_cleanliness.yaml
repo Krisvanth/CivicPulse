@@ -1,0 +1,67 @@
+skill_id: public_health/hospital_cleanliness
+department_key: public_health
+department_name: Public Health
+category: Government hospital cleanliness
+description: Poor hygiene, uncleaned wards, biomedical waste mismanagement, or unsanitary toilets in government hospitals.
+keywords:
+  - hospital cleanliness
+  - government hospital
+  - dirty ward
+  - hospital hygiene
+  - अस्पताल गंदगी
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - hospital_name
+  - ward_name
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask which government hospital and area/location the issue is at.
+  - Ask what specific cleanliness issue was observed and how severe it is.
+  - Ask how long the condition has persisted.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Biomedical waste exposure or severe contamination in patient wards"]
+    keywords: ["biomedical", "blood", "icu", "emergency", "infection"]
+  - level: HIGH
+    conditions: ["Unsanitary wards or overflowing hospital washrooms"]
+    keywords: ["filthy", "severe", "ward", "washroom"]
+  - level: MEDIUM
+    conditions: ["General corridor or waiting area cleanliness"]
+    keywords: ["dirty", "moderate", "waiting area"]
+  - level: LOW
+    conditions: ["Minor housekeeping lapse"]
+    keywords: ["minor"]
+routing:
+  department_key: public_health
+  department_name: Public Health
+  default_email: health@civicpulse.test
+  jurisdiction: Municipal Public Health & Medical Directorate
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Hospital Cleanliness Complaint {complaint_id} - {location}"
+  required_action: Alert hospital sanitation officer for immediate inspection, disinfection, and compliance reporting.
+  include_fields: [location, hospital_name, ward_name, description, severity, duration]

@@ -3,40 +3,129 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CivicPulse | Voice intake</title>
+  <title>CivicPulse | Voice Assistant</title>
   <link rel="stylesheet" href="/styles.css">
   <script defer src="/livekit.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <p class="eyebrow">CivicPulse</p>
-      <h1>Report a civic issue</h1>
-      <p>Describe your issue by voice or text in English or Hindi.</p>
-    </header>
-    <section aria-label="Conversation controls">
-      <div class="controls">
-        <button id="start" type="button">Start conversation</button>
-        <button id="mic" type="button" disabled>Enable microphone</button>
-        <button id="end" type="button" disabled>End call</button>
-        <button id="playback" type="button" hidden>Enable speaker audio</button>
-      </div>
-      <p id="status" role="status">Ready to start.</p>
-      <p id="notice" role="status"></p>
-    </section>
-    <section aria-labelledby="transcript-title">
-      <h2 id="transcript-title">Transcript</h2>
-      <ol id="transcript" role="log" aria-label="Conversation transcript"></ol>
-      <form id="message">
-        <label for="text">Type a message</label>
-        <div class="controls">
-          <input id="text" maxlength="1000" autocomplete="off" disabled>
-          <button id="send" disabled>Send</button>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navigation">
+      <div class="sidebar-top">
+        <div class="brand-mark" title="CivicPulse">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M8 12.5c1.2-2.5 2.8-2.5 4 0s2.8 2.5 4 0"></path>
+          </svg>
         </div>
-      </form>
-    </section>
-    <div id="audio" hidden></div>
-  </main>
+        <button id="new-chat" class="icon-btn" type="button" title="New conversation" aria-label="New conversation">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="sidebar-bottom">
+        <span class="avatar-badge" title="Citizen Session">CP</span>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="brand-title">CivicPulse</span>
+          <span id="stage-pill" class="stage-pill" hidden></span>
+          <span id="dept-pill" class="dept-pill" hidden></span>
+        </div>
+        <div class="topbar-right">
+          <button id="playback" class="ghost-pill" type="button" hidden>Enable speaker audio</button>
+          <button id="theme-toggle" class="icon-btn theme-btn" type="button" title="Switch to dark mode" aria-label="Switch to dark mode">
+            <svg id="theme-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="chat-stage">
+        <div id="empty-state" class="empty-state">
+          <h1>How can I help with a civic issue?</h1>
+          <p>Speak or type in English or Hindi. Tap Start voice conversation below to begin.</p>
+        </div>
+
+        <ol id="transcript" class="transcript" role="log" aria-label="Conversation transcript"></ol>
+      </main>
+
+      <footer class="dock">
+        <div class="orb-wrap">
+          <button id="orb" class="wave-pill" data-state="idle" type="button" aria-label="Start or manage voice conversation">
+            <span class="wave-bars" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <span id="status" class="status-line" role="status">Tap to start voice</span>
+          </button>
+          <p id="notice" class="notice-line" role="status"></p>
+        </div>
+
+        <form id="message" class="composer">
+          <input
+            id="text"
+            type="text"
+            maxlength="1000"
+            autocomplete="off"
+            placeholder="Type a message..."
+            aria-label="Type a message"
+            disabled
+          >
+          <div class="composer-actions">
+            <button id="send" class="circle-btn send-btn" type="submit" title="Send message" aria-label="Send message" disabled>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5"></path>
+                <path d="m5 12 7-7 7 7"></path>
+              </svg>
+            </button>
+
+            <button id="mic" class="circle-btn mic-btn" type="button" title="Toggle microphone" aria-label="Enable microphone" disabled>
+              <svg id="mic-icon-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                <path d="M5 10a7 7 0 0 0 14 0"></path>
+                <line x1="12" y1="17" x2="12" y2="22"></line>
+              </svg>
+              <svg id="mic-icon-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+                <line x1="2" y1="2" x2="22" y2="22"></line>
+                <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"></path>
+                <path d="M5 10v2a7 7 0 0 0 12 5"></path>
+                <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
+                <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
+                <line x1="12" y1="19" x2="12" y2="22"></line>
+              </svg>
+            </button>
+
+            <button id="start" class="circle-btn primary-btn" type="button" title="Start voice conversation" aria-label="Start conversation">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="4" y1="10" x2="4" y2="14"></line>
+                <line x1="8" y1="7" x2="8" y2="17"></line>
+                <line x1="12" y1="4" x2="12" y2="20"></line>
+                <line x1="16" y1="7" x2="16" y2="17"></line>
+                <line x1="20" y1="10" x2="20" y2="14"></line>
+              </svg>
+            </button>
+
+            <button id="end" class="circle-btn end-btn" type="button" title="End call" aria-label="End call" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </footer>
+    </div>
+  </div>
+  <div id="audio" hidden></div>
 </body>
 </html>

@@ -1,78 +1,87 @@
-# CivicPulse LiveKit voice prototype
+# CivicPulse — Agentic Voice & Grievance Management System
 
 ```text
 Browser mic (CivicPulse page or Agent Console) -> LiveKit room -> Krisp noise cancellation
     -> Silero VAD (speech and turn boundaries) + Deepgram Nova-3 STT (transcript)
-    -> IntakePlanner (Gemma 4 LLM) -> GrievanceAgent (in-session handoff)
+    -> IntakePlanner -> GrievanceAgent (LiveKitOrchestratorAdapter)
+    -> ComplaintOrchestrator (OpenAI-compatible LLM + dynamic YAML SkillLoader)
+    -> Deterministic Pydantic validation -> Citizen confirmation
+    -> SQLite (civicpulse.db) + Department EmailService (SMTP / retry-safe)
     -> Cartesia Sonic 3 TTS -> LiveKit room -> browser speakers
 ```
 
-Silero and streaming STT both consume the cleaned audio. VAD decides when the
-caller has finished a turn; the planner receives the transcript, not the audio.
-The planner greets in English, then hands off to the intake agent with the
-existing conversation history and the chosen language (English or Hindi). The
-intake agent asks for missing details and reads the report back for confirmation.
+## Architecture
 
-The integration point for future grievance logic is the `handoff_to_intake`
-tool in `agent.py`: replace the demo `GrievanceAgent` there while keeping the
-conversation context and language. This does not require changing audio transport.
+- **Existing LiveKit voice transport (preserved)**: `agent.py` keeps Krisp noise cancellation, Silero VAD, Deepgram Nova-3 multilingual STT, and Cartesia Sonic 3 TTS (`en` and `hi`). `GrievanceAgent.llm_node` delegates turns through `civicpulse/livekit_adapter.py` to `ComplaintOrchestrator`.
+- **Dynamic YAML Skills (`skills/`)**: 23 complaint skills across 8 departments (Roads & Infrastructure, Water Supply & Drainage, Sanitation & Waste Management, Streetlight Management, Public Health, Transportation, Education, Electricity & Utilities), loaded and validated by `civicpulse/skills/loader.py`.
+- **Agentic Orchestrator (`civicpulse/orchestrator/`)**: Uses an OpenAI-compatible async LLM client (`civicpulse/llm/client.py`) for intent detection, dynamic skill loading (including mid-conversation category switches), conversational extraction, and follow-up questions. Application code deterministically handles Pydantic validation, priority scoring, confirmation gating, persistence, and email dispatch.
+- **SQLite Persistence (`civicpulse/db/`)**: SQLAlchemy 2.0 ORM backed by `civicpulse.db` with `complaints`, `complaint_history`, `department_registry`, and `email_logs`, transactional status transitions, and idempotency keys.
+- **Email Service (`civicpulse/email/`)**: Abstract `EmailProvider` (SMTP implemented now, Microsoft Graph pluggable later) with retries, department-specific templates, and `EMAIL_FAILED` preservation.
+- **FastAPI Backend & Admin Dashboard (`api.py`, `civicpulse/api/`, `admin/`)**: REST API (`/api/complaints/*`, `/api/departments`, Swagger UI at `/docs`) and a responsive Admin Dashboard at `/admin` protected by `ADMIN_API_KEY`.
 
-This is a demo, not a complaint filing service. There is no SQLite storage,
-department selection, template loading, complaint ID, email, or status tracking.
-Use fictional reports only: audio is processed by cloud services.
+## Setup
 
-## Run locally (Windows PowerShell)
+Use Python 3.12+, Node.js (for `npm ci`), and a [LiveKit Cloud](https://cloud.livekit.io/) project.
 
-Use Python 3.12, Node.js (for npm), and a [LiveKit Cloud](https://cloud.livekit.io/)
-project with LiveKit Inference available. Run these commands from this folder:
+### Linux / macOS
+```bash
+cd civicpulse-livekit
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+npm ci
+cp .env.example .env.local
+```
 
+### Windows PowerShell
 ```powershell
+cd civicpulse-livekit
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm ci
 Copy-Item .env.example .env.local
 ```
 
-In the LiveKit Cloud project, get the WebSocket URL and create an API key.
-Fill in `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in `.env.local`.
-Do not commit that file. No separate OpenAI key is needed.
+Edit `.env.local` (never commit it) and set:
+- `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
+- **LLM (choose one)**:
+  - **Azure OpenAI**: `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_API_VERSION`, `AZURE_OPENAI_DEPLOYMENT` (auto-detected when `AZURE_OPENAI_ENDPOINT` is set)
+  - **OpenAI-compatible**: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`
+- `ADMIN_API_KEY` (for admin endpoints and `/admin` dashboard)
+- Optional SMTP variables (`SMTP_ENABLED=true`, `SMTP_HOST`, `SMTP_PORT`, etc.; when `SMTP_ENABLED=false`, prototype emails are recorded locally in memory and logged)
 
-```powershell
-.\.venv\Scripts\python.exe agent.py dev
+## Running Locally
+
+1. **LiveKit voice worker**:
+   ```bash
+   .venv/bin/python agent.py dev
+   ```
+2. **Voice client UI** (`http://127.0.0.1:8080`):
+   ```bash
+   .venv/bin/python web.py
+   ```
+3. **FastAPI Backend & Admin Dashboard** (`http://127.0.0.1:8000/admin`, OpenAPI docs at `http://127.0.0.1:8000/docs`):
+   ```bash
+   .venv/bin/python api.py
+   ```
+
+## REST API Endpoints
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/complaints/chat` | Public | Multi-turn grievance chat with session isolation |
+| `POST` | `/api/complaints/confirm` | Public | Confirm and submit a validated complaint (idempotent) |
+| `GET` | `/api/complaints/{complaint_id}` | Public | Retrieve complaint details, history, and email logs |
+| `GET` | `/api/departments` | Public | List all 8 departments and 23 skill categories |
+| `GET` | `/api/complaints` | `X-Admin-API-Key` | Filter/search complaints by department, category, priority, status |
+| `GET` | `/api/complaints/dashboard/summary` | `X-Admin-API-Key` | Aggregate KPIs and department/priority distributions |
+| `PATCH` | `/api/complaints/{complaint_id}/status` | `X-Admin-API-Key` | Transition complaint status with audit history |
+| `POST` | `/api/complaints/{complaint_id}/reopen` | `X-Admin-API-Key` | Reopen a `RESOLVED` or `CLOSED` complaint with remarks |
+| `POST` | `/api/complaints/{complaint_id}/retry-email` | `X-Admin-API-Key` | Retry email dispatch for `EMAIL_FAILED` / `PENDING_EMAIL` |
+
+## Running Tests
+
+```bash
+cd civicpulse-livekit
+.venv/bin/pytest -v
 ```
 
-Wait for the worker to register. In a second terminal in this folder, run:
-
-```powershell
-.\.venv\Scripts\python.exe web.py
-```
-
-Open [the local CivicPulse page](http://127.0.0.1:8080), select **Start conversation**,
-and grant microphone access. If the microphone is unavailable, you can type once
-the planner connects. **Mute microphone** stops sending your voice and **End call**
-disconnects from LiveKit. Each call gets a new room; the page keeps the transcript
-only in memory and clears it when a new call starts. Voice and text are sent to
-LiveKit Cloud and its configured inference providers.
-
-The local server issues short-lived, room-scoped tokens and never sends the API
-secret to the browser. It listens only on loopback; do not expose it through a
-tunnel or proxy. The page has a single conversation mode and does not preconnect
-or run a scripted simulation.
-
-For detailed tool events and timings, use the [LiveKit Agent Console](https://docs.livekit.io/testing/agent-console/)
-in the same Cloud project and dispatch `civicpulse-intake`.
-
-## Browser smoke test
-
-1. Say: "There's no water supply near the fictional Cedar Park."
-2. Check that the transcript appears and the status changes from
-   **Intake planner** to **Grievance intake agent**. The agent should ask
-   when it started without repeating the location question. Answer "three days ago."
-3. Correct the readback to "two days ago." Check that the agent reads back
-   the updated information before asking you to confirm again.
-4. Confirm and check that the agent thanks you without claiming to have filed the report.
-5. In a separate session, describe a fictional issue in Hindi. Check that
-   the spoken reply is in Hindi and reads the issue back accurately.
-6. Deny microphone access and repeat with typed input. Check that the page
-   reports the missing microphone, sends the typed message, and shows the reply.
-7. End the call and confirm the microphone stops and Start becomes available again.

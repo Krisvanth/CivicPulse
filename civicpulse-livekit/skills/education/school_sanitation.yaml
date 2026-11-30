@@ -1,0 +1,66 @@
+skill_id: education/school_sanitation
+department_key: education
+department_name: Education
+category: School sanitation
+description: Unclean, blocked, or non-functional toilets and hygiene facilities in government schools.
+keywords:
+  - school toilet
+  - school sanitation
+  - school washroom
+  - स्कूल शौचालय
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - school_name
+  - toilet_block
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the school name and area/location.
+  - Ask what the sanitation problem is and how severe it is.
+  - Ask how long the school sanitation issue has persisted.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["All student toilets unusable or sewage backing up on school grounds"]
+    keywords: ["unusable", "sewage", "girls toilet locked", "emergency"]
+  - level: HIGH
+    conditions: ["No water in school toilets or severe hygiene neglect"]
+    keywords: ["no water", "filthy", "severe", "blocked"]
+  - level: MEDIUM
+    conditions: ["Needs regular cleaning or minor plumbing repair"]
+    keywords: ["dirty", "moderate", "leaking"]
+  - level: LOW
+    conditions: ["Minor fixture replacement"]
+    keywords: ["minor"]
+routing:
+  department_key: education
+  department_name: Education
+  default_email: education@civicpulse.test
+  jurisdiction: Municipal Directorate of School Education
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] School Sanitation Complaint {complaint_id} - {location}"
+  required_action: Coordinate with the school principal and sanitation unit to clean and repair school toilets promptly.
+  include_fields: [location, school_name, toilet_block, description, severity, duration]

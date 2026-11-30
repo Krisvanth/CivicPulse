@@ -1,0 +1,67 @@
+skill_id: public_health/phc_facility
+department_key: public_health
+department_name: Public Health
+category: PHC facility issues
+description: Primary Health Centre (PHC) staffing, essential medicine shortages, equipment, or facility maintenance issues.
+keywords:
+  - phc
+  - primary health centre
+  - health center
+  - clinic
+  - प्राथमिक स्वास्थ्य केंद्र
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - phc_name
+  - service_affected
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the PHC name and locality.
+  - Ask what facility or service issue is occurring and how severe it is.
+  - Ask how long the issue has been happening.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["PHC closed during working hours or emergency care unavailable"]
+    keywords: ["closed", "no doctor", "emergency", "critical medicine"]
+  - level: HIGH
+    conditions: ["Essential medicine stockout or broken diagnostic equipment"]
+    keywords: ["medicine", "severe", "no electricity", "no water"]
+  - level: MEDIUM
+    conditions: ["Waiting room or maintenance issue"]
+    keywords: ["moderate", "maintenance"]
+  - level: LOW
+    conditions: ["Minor signage or cosmetic issue"]
+    keywords: ["minor"]
+routing:
+  department_key: public_health
+  department_name: Public Health
+  default_email: health@civicpulse.test
+  jurisdiction: Municipal Public Health & Medical Directorate
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] PHC Facility Issue {complaint_id} - {location}"
+  required_action: Notify zonal medical officer to audit PHC operations and resolve the reported facility shortfall.
+  include_fields: [location, phc_name, service_affected, description, severity, duration]

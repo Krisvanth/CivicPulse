@@ -1,0 +1,66 @@
+skill_id: electricity/transformer_failure
+department_key: electricity
+department_name: Electricity & Utilities
+category: Transformer failures
+description: Blown, sparking, overheating, oil-leaking, or damaged neighborhood electrical transformers.
+keywords:
+  - transformer
+  - transformer blast
+  - sparking transformer
+  - ट्रांसफार्मर
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - transformer_id
+  - fire_or_sparks
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask where the failing transformer is located.
+  - Ask if there is fire, smoke, sparking, or oil leakage.
+  - Ask when the transformer failed or started sparking.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Transformer fire, blast, active sparking, or oil leak"]
+    keywords: ["fire", "blast", "smoke", "sparking", "explosion", "emergency"]
+  - level: HIGH
+    conditions: ["Transformer tripped causing widespread outage"]
+    keywords: ["blown", "failed", "severe", "outage"]
+  - level: MEDIUM
+    conditions: ["Loud humming or intermittent overheating"]
+    keywords: ["humming", "overheating", "moderate"]
+  - level: LOW
+    conditions: ["Minor fencing or enclosure issue around transformer"]
+    keywords: ["minor", "fence"]
+routing:
+  department_key: electricity
+  department_name: Electricity & Utilities
+  default_email: electricity@civicpulse.test
+  jurisdiction: Municipal Electricity & Utility Distribution Desk
+  sla_hours: 8
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Transformer Failure {complaint_id} - {location}"
+  required_action: Immediately isolate the transformer if hazardous, dispatch emergency electrical engineers, and repair/replace the unit.
+  include_fields: [location, transformer_id, fire_or_sparks, description, severity, duration]

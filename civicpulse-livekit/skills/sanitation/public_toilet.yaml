@@ -1,0 +1,67 @@
+skill_id: sanitation/public_toilet
+department_key: sanitation
+department_name: Sanitation & Waste Management
+category: Public toilet maintenance
+description: Unclean, locked, waterless, or damaged public toilets and community sanitation complexes.
+keywords:
+  - public toilet
+  - restroom
+  - washroom
+  - toilet
+  - शौचालय
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - facility_name
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask where the public toilet is located.
+  - Ask what the issue is (dirty, no water, broken fixtures, locked) and how severe it is.
+  - Ask how long the issue has been ongoing.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Sewage overflow or completely unusable public facility in crowded area"]
+    keywords: ["sewage", "unusable", "emergency", "health hazard"]
+  - level: HIGH
+    conditions: ["No water supply or severe hygiene failure"]
+    keywords: ["no water", "filthy", "severe", "broken"]
+  - level: MEDIUM
+    conditions: ["Needs cleaning or minor fixture repair"]
+    keywords: ["dirty", "moderate", "broken tap"]
+  - level: LOW
+    conditions: ["Minor maintenance request"]
+    keywords: ["minor"]
+routing:
+  department_key: sanitation
+  department_name: Sanitation & Waste Management
+  default_email: sanitation@civicpulse.test
+  jurisdiction: Municipal Solid Waste Management Division
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Public Toilet Maintenance {complaint_id} - {location}"
+  required_action: Inspect the public toilet complex, perform deep cleaning, and repair water/sanitation fixtures.
+  include_fields: [location, landmark, facility_name, description, severity, duration]

@@ -1,0 +1,68 @@
+skill_id: water_drainage/water_leakage
+department_key: water_drainage
+department_name: Water Supply & Drainage
+category: Water leakage
+description: Burst water pipelines, continuous municipal tap or valve leaks, and drinking water wastage.
+keywords:
+  - water leak
+  - water leakage
+  - pipe burst
+  - leaking pipe
+  - पानी लीक
+  - पाइप फटा
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - water_contamination
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the exact street or landmark where the water leak is occurring.
+  - Ask how heavy the leak is and whether it is flooding the road or contaminating supply.
+  - Ask when the leak started.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Main pipeline burst flooding area or contaminating drinking water"]
+    keywords: ["burst", "flooding", "contaminated", "gushing", "main line"]
+  - level: HIGH
+    conditions: ["Continuous heavy pipe leak"]
+    keywords: ["continuous", "heavy", "severe", "wasting"]
+  - level: MEDIUM
+    conditions: ["Steady valve or joint leak"]
+    keywords: ["steady", "dripping", "moderate"]
+  - level: LOW
+    conditions: ["Minor intermittent seepage"]
+    keywords: ["minor", "slow"]
+routing:
+  department_key: water_drainage
+  department_name: Water Supply & Drainage
+  default_email: water@civicpulse.test
+  jurisdiction: Municipal Water Works & Sewerage Board
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Water Leakage Complaint {complaint_id} - {location}"
+  required_action: Dispatch water maintenance crew to isolate the leak and repair the damaged pipeline.
+  include_fields: [location, landmark, water_contamination, description, severity, duration]

@@ -1,0 +1,69 @@
+skill_id: water_drainage/drainage_blockage
+department_key: water_drainage
+department_name: Water Supply & Drainage
+category: Drainage blockage
+description: Blocked stormwater drains, overflowing sewers, or stagnant sewage water on streets.
+keywords:
+  - drain
+  - drainage
+  - sewer
+  - sewage
+  - waterlogging
+  - नाली जाम
+  - सीवर
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - sewage_overflow
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the street or landmark where the drain is blocked.
+  - Ask if sewage is overflowing onto the road or entering homes.
+  - Ask how long the blockage has persisted.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Sewage entering homes or flooding streets"]
+    keywords: ["entering homes", "sewage overflow", "flooded", "foul smell", "health hazard"]
+  - level: HIGH
+    conditions: ["Blocked drain causing standing water"]
+    keywords: ["overflowing", "waterlogging", "severe", "blocked"]
+  - level: MEDIUM
+    conditions: ["Slow-draining gutter"]
+    keywords: ["slow", "partially blocked", "moderate"]
+  - level: LOW
+    conditions: ["Minor silt accumulation"]
+    keywords: ["minor", "silt"]
+routing:
+  department_key: water_drainage
+  department_name: Water Supply & Drainage
+  default_email: water@civicpulse.test
+  jurisdiction: Municipal Water Works & Sewerage Board
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Drainage Blockage Complaint {complaint_id} - {location}"
+  required_action: Deploy desilting and jetting team to clear the blocked drain and sanitize the overflow area.
+  include_fields: [location, landmark, sewage_overflow, description, severity, duration]

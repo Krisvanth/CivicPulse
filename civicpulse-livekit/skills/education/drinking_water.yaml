@@ -1,0 +1,66 @@
+skill_id: education/drinking_water
+department_key: education
+department_name: Education
+category: Drinking water problems
+description: Lack of safe drinking water, broken water purifiers, or contaminated taps in government schools.
+keywords:
+  - school drinking water
+  - school water
+  - water purifier school
+  - स्कूल में पीने का पानी
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - school_name
+  - water_contamination
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the school name and locality.
+  - Ask whether water is unavailable or contaminated and how severe the impact is on students.
+  - Ask how long this drinking water issue has existed.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Contaminated water making students sick or total lack of drinking water"]
+    keywords: ["contaminated", "sick", "no drinking water", "emergency"]
+  - level: HIGH
+    conditions: ["Broken purifier or dry taps for multiple days"]
+    keywords: ["broken purifier", "severe", "days", "dirty water"]
+  - level: MEDIUM
+    conditions: ["Insufficient taps or low flow"]
+    keywords: ["low flow", "moderate", "broken tap"]
+  - level: LOW
+    conditions: ["Minor filter maintenance needed"]
+    keywords: ["minor", "filter"]
+routing:
+  department_key: education
+  department_name: Education
+  default_email: education@civicpulse.test
+  jurisdiction: Municipal Directorate of School Education
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] School Drinking Water Issue {complaint_id} - {location}"
+  required_action: Arrange immediate potable water inspection/testing and restore safe drinking water supply at the school.
+  include_fields: [location, school_name, water_contamination, description, severity, duration]

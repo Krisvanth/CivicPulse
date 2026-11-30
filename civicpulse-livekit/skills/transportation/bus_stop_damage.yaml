@@ -1,0 +1,66 @@
+skill_id: transportation/bus_stop_damage
+department_key: transportation
+department_name: Transportation
+category: Damaged bus stops
+description: Broken bus shelter roofs, damaged seating, collapsed signage, or unsafe public bus stops.
+keywords:
+  - bus stop
+  - bus shelter
+  - bus stand
+  - बस स्टॉप
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - bus_stop_name
+  - route_numbers
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask which bus stop or street location is damaged.
+  - Ask what is damaged and whether it poses a physical safety risk to commuters.
+  - Ask how long the bus stop has been in this condition.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Collapsed shelter roof or sharp metal/electrical hazard"]
+    keywords: ["collapsed", "falling", "sharp", "electrical", "injury"]
+  - level: HIGH
+    conditions: ["Broken roof or unusable major bus stop"]
+    keywords: ["broken roof", "severe", "unsafe"]
+  - level: MEDIUM
+    conditions: ["Damaged seating or missing signage"]
+    keywords: ["bench", "seat", "sign", "moderate"]
+  - level: LOW
+    conditions: ["Minor cosmetic damage"]
+    keywords: ["minor", "paint"]
+routing:
+  department_key: transportation
+  department_name: Transportation
+  default_email: transport@civicpulse.test
+  jurisdiction: Municipal Transport & Mobility Authority
+  sla_hours: 72
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Damaged Bus Stop {complaint_id} - {location}"
+  required_action: Inspect the bus shelter, cordon off any structural hazard, and schedule repair works.
+  include_fields: [location, bus_stop_name, route_numbers, description, severity, duration]

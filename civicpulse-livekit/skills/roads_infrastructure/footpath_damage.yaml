@@ -1,0 +1,67 @@
+skill_id: roads_infrastructure/footpath_damage
+department_key: roads_infrastructure
+department_name: Roads & Infrastructure
+category: Broken footpaths
+description: Damaged, uneven, encroached, or broken pedestrian footpaths and walkways.
+keywords:
+  - footpath
+  - sidewalk
+  - pavement
+  - walkway
+  - फुटपाथ
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - pedestrian_risk
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask which street or landmark the damaged footpath is near.
+  - Ask if pedestrians are forced onto the main road or if anyone is at risk of falling.
+  - Ask how long the footpath has been damaged.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Open slab or exposed pit on busy pedestrian corridor"]
+    keywords: ["open pit", "collapsed", "injury", "school", "elderly"]
+  - level: HIGH
+    conditions: ["Completely broken tiles forcing pedestrians onto traffic lanes"]
+    keywords: ["severe", "dangerous", "missing slabs"]
+  - level: MEDIUM
+    conditions: ["Uneven paving slabs"]
+    keywords: ["uneven", "broken tiles", "moderate"]
+  - level: LOW
+    conditions: ["Minor kerb chipping"]
+    keywords: ["minor", "small"]
+routing:
+  department_key: roads_infrastructure
+  department_name: Roads & Infrastructure
+  default_email: roads@civicpulse.test
+  jurisdiction: Municipal Public Works Division
+  sla_hours: 72
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Broken Footpath Complaint {complaint_id} - {location}"
+  required_action: Inspect the pedestrian walkway, make the area safe, and repair broken footpath slabs.
+  include_fields: [location, landmark, pedestrian_risk, description, severity, duration]

@@ -1,0 +1,68 @@
+skill_id: public_health/mosquito_breeding
+department_key: public_health
+department_name: Public Health
+category: Mosquito breeding
+description: Stagnant water, mosquito breeding grounds, and requests for fogging or anti-larval spraying.
+keywords:
+  - mosquito
+  - mosquitoes
+  - fogging
+  - dengue
+  - malaria
+  - मच्छर
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - stagnant_water_source
+  - reported_cases
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the exact locality or landmark with mosquito breeding or stagnant water.
+  - Ask how severe the problem is (e.g., dengue/malaria cases reported, large stagnant pool).
+  - Ask how long the issue has been ongoing.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Dengue or malaria cases reported near breeding ground"]
+    keywords: ["dengue", "malaria", "outbreak", "fever", "hospital", "school"]
+  - level: HIGH
+    conditions: ["Heavy mosquito infestation with stagnant water"]
+    keywords: ["stagnant", "severe", "swarm", "breeding"]
+  - level: MEDIUM
+    conditions: ["Routine fogging requested"]
+    keywords: ["fogging", "moderate"]
+  - level: LOW
+    conditions: ["Minor seasonal mosquito increase"]
+    keywords: ["minor"]
+routing:
+  department_key: public_health
+  department_name: Public Health
+  default_email: health@civicpulse.test
+  jurisdiction: Municipal Vector Control Unit
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Mosquito Breeding Complaint {complaint_id} - {location}"
+  required_action: Schedule vector-control inspection, anti-larval treatment, and fogging in the affected locality.
+  include_fields: [location, stagnant_water_source, reported_cases, description, severity, duration]

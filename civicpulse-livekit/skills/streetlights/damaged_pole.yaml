@@ -1,0 +1,68 @@
+skill_id: streetlights/damaged_pole
+department_key: streetlights
+department_name: Streetlight Management
+category: Damaged streetlight poles
+description: Leaning, rusted, broken, or fallen streetlight poles posing physical or electrical danger.
+keywords:
+  - streetlight pole
+  - lamp post
+  - leaning pole
+  - fallen pole
+  - खंभा टूटा
+  - पोल गिरा
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - pole_number
+  - electrical_hazard
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask where the damaged pole is located.
+  - Ask if the pole has fallen, is leaning dangerously, or has exposed wires.
+  - Ask how long it has been damaged.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Fallen pole, sparking wires, or imminent collapse onto traffic"]
+    keywords: ["fallen", "sparking", "exposed wire", "about to fall", "emergency"]
+  - level: HIGH
+    conditions: ["Significantly leaning or bent pole"]
+    keywords: ["leaning", "bent", "severe", "dangerous"]
+  - level: MEDIUM
+    conditions: ["Rusted base or damaged cover"]
+    keywords: ["rusted", "moderate", "damaged"]
+  - level: LOW
+    conditions: ["Minor cosmetic pole damage"]
+    keywords: ["minor", "scratched"]
+routing:
+  department_key: streetlights
+  department_name: Streetlight Management
+  default_email: streetlights@civicpulse.test
+  jurisdiction: Municipal Electrical & Street Lighting Cell
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Damaged Streetlight Pole {complaint_id} - {location}"
+  required_action: Immediately secure the damaged pole, isolate electrical supply if needed, and replace or repair the pole.
+  include_fields: [location, pole_number, electrical_hazard, description, severity, duration]

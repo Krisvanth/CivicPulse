@@ -1,0 +1,68 @@
+skill_id: water_drainage/irregular_supply
+department_key: water_drainage
+department_name: Water Supply & Drainage
+category: Irregular water supply
+description: No water supply, low pressure, or erratic municipal drinking water schedules.
+keywords:
+  - no water
+  - water supply
+  - irregular water
+  - low water pressure
+  - पानी नहीं आ रहा
+  - पानी की समस्या
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - affected_households
+  - water_quality
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the neighborhood, ward, or street facing water supply disruption.
+  - Ask how long the supply has been irregular or completely stopped.
+  - Ask how severe the shortage is (e.g., complete outage vs. low pressure).
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Complete water outage for multiple days affecting entire locality"]
+    keywords: ["no water", "days", "entire locality", "contaminated", "emergency"]
+  - level: HIGH
+    conditions: ["No supply for over 24 hours"]
+    keywords: ["stopped", "severe", "24 hours", "two days"]
+  - level: MEDIUM
+    conditions: ["Irregular timings or low pressure"]
+    keywords: ["low pressure", "irregular", "moderate"]
+  - level: LOW
+    conditions: ["Minor schedule delay"]
+    keywords: ["minor", "delayed"]
+routing:
+  department_key: water_drainage
+  department_name: Water Supply & Drainage
+  default_email: water@civicpulse.test
+  jurisdiction: Municipal Water Works & Sewerage Board
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Irregular Water Supply {complaint_id} - {location}"
+  required_action: Check zonal valve schedules, inspect supply pressure, and restore regular water supply.
+  include_fields: [location, affected_households, water_quality, description, severity, duration]

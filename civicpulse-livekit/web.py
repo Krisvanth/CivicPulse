@@ -11,23 +11,40 @@ from livekit.protocol.agent_dispatch import RoomAgentDispatch
 from livekit.protocol.room import RoomConfiguration
 
 ROOT = Path(__file__).resolve().parent
-PORT = 8080
-LOCAL_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+PORT = int(os.environ.get("PORT", "8080"))
+HOST = os.environ.get("WEB_HOST", "127.0.0.1")
+LOCAL_HOSTS = {
+    f"127.0.0.1:{PORT}",
+    f"localhost:{PORT}",
+    f"0.0.0.0:{PORT}",
+    "127.0.0.1",
+    "localhost",
+}
 
 
 def create_app(url: str, api_key: str, api_secret: str) -> web.Application:
     project = urlsplit(url)
-    if project.scheme != "wss" or not project.hostname or not api_key or not api_secret:
-        raise ValueError("Set LIVEKIT_URL (wss://), LIVEKIT_API_KEY and LIVEKIT_API_SECRET in .env.local.")
+    livekit_configured = (
+        project.scheme == "wss"
+        and bool(project.hostname)
+        and bool(api_key)
+        and bool(api_secret)
+    )
+    allow_any_host = os.environ.get("ALLOW_ANY_HOST", "").strip().lower() in {"1", "true", "yes"}
 
     @web.middleware
     async def local_only(request: web.Request, handler):
-        if request.host not in LOCAL_HOSTS:
+        if not allow_any_host and request.host not in LOCAL_HOSTS:
             raise web.HTTPForbidden(text="This demo only accepts localhost requests.")
         return await handler(request)
 
     async def start_session(request: web.Request) -> web.Response:
-        if request.headers.get("Origin") != f"http://{request.host}":
+        if not livekit_configured:
+            raise web.HTTPServiceUnavailable(
+                text="Set LIVEKIT_URL (wss://), LIVEKIT_API_KEY and LIVEKIT_API_SECRET in .env.local."
+            )
+        origin = request.headers.get("Origin")
+        if origin and origin not in {f"http://{request.host}", f"https://{request.host}"}:
             raise web.HTTPForbidden(text="Start the session from the CivicPulse page.")
         session_id = uuid4().hex
         token = (
@@ -71,4 +88,4 @@ if __name__ == "__main__":
         os.environ.get("LIVEKIT_API_KEY", ""),
         os.environ.get("LIVEKIT_API_SECRET", ""),
     )
-    web.run_app(app, host="127.0.0.1", port=PORT)
+    web.run_app(app, host=HOST, port=PORT)

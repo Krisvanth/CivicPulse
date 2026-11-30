@@ -1,0 +1,37 @@
+services:
+  web:
+    build:
+      context: ./civicpulse-livekit
+      dockerfile: Dockerfile
+    command: ["python", "web.py"]
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: ./.env
+        required: false
+      - path: ./civicpulse-livekit/.env.local
+        required: false
+    environment:
+      WEB_HOST: "0.0.0.0"
+      PORT: "8080"
+      ALLOW_ANY_HOST: "true"
+    restart: unless-stopped
+
+  agent:
+    build:
+      context: ./civicpulse-livekit
+      dockerfile: Dockerfile
+    command: ["python", "agent.py", "start"]
+    env_file:
+      - path: ./.env
+        required: false
+      - path: ./civicpulse-livekit/.env.local
+        required: false
+    environment:
+      DATABASE_URL: "sqlite:////data/civicpulse.db"
+    volumes:
+      - civicpulse-data:/data
+    restart: on-failure
+
+volumes:
+  civicpulse-data:

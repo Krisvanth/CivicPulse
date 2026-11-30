@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CivicPulse | Admin Dashboard</title>
+  <link rel="stylesheet" href="/admin/static/admin.css">
+  <script defer src="/admin/static/admin.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">CivicPulse Administration</p>
+      <h1>Grievance Operations Dashboard</h1>
+    </div>
+    <form id="auth-form" class="auth-bar">
+      <label for="api-key" class="sr-only">Admin API Key</label>
+      <input id="api-key" type="password" placeholder="Enter Admin API Key" autocomplete="off">
+      <button type="submit" class="primary">Connect</button>
+    </form>
+  </header>
+
+  <main class="container">
+    <p id="banner" class="banner" role="status"></p>
+
+    <section class="kpi-grid" aria-label="Summary metrics">
+      <article class="card kpi"><span class="label">Total Registered</span><strong id="kpi-total">0</strong></article>
+      <article class="card kpi"><span class="label">Pending</span><strong id="kpi-pending">0</strong></article>
+      <article class="card kpi"><span class="label">In Progress</span><strong id="kpi-progress">0</strong></article>
+      <article class="card kpi"><span class="label">Resolved / Closed</span><strong id="kpi-resolved">0</strong></article>
+    </section>
+
+    <section class="charts-grid" aria-label="Distributions">
+      <article class="card">
+        <h2>Department Distribution</h2>
+        <div id="dept-bars" class="bar-list"></div>
+      </article>
+      <article class="card">
+        <h2>Priority Distribution</h2>
+        <div id="priority-bars" class="bar-list"></div>
+      </article>
+    </section>
+
+    <section class="card" aria-label="Complaint directory">
+      <div class="section-head">
+        <h2>Complaints</h2>
+        <button id="refresh-btn" type="button">Refresh</button>
+      </div>
+      <div class="filters">
+        <input id="search-input" type="search" placeholder="Search by Complaint ID, citizen, or category...">
+        <select id="filter-dept"><option value="">All Departments</option></select>
+        <select id="filter-priority">
+          <option value="">All Priorities</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
+        </select>
+        <select id="filter-status">
+          <option value="">All Statuses</option>
+          <option value="PENDING_EMAIL">PENDING_EMAIL</option>
+          <option value="EMAIL_FAILED">EMAIL_FAILED</option>
+          <option value="SUBMITTED">SUBMITTED</option>
+          <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+          <option value="IN_PROGRESS">IN_PROGRESS</option>
+          <option value="RESOLVED">RESOLVED</option>
+          <option value="CLOSED">CLOSED</option>
+          <option value="REOPENED">REOPENED</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Complaint ID</th>
+              <th>Department</th>
+              <th>Category</th>
+              <th>Citizen</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Email</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody id="complaints-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="detail-panel" class="card detail-panel" hidden aria-label="Complaint details">
+      <div class="section-head">
+        <h2 id="detail-title">Complaint Details</h2>
+        <button id="close-detail" type="button">Close</button>
+      </div>
+      <div id="detail-meta" class="meta-grid"></div>
+
+      <div class="detail-columns">
+        <div>
+          <h3>Update Status</h3>
+          <form id="status-form" class="stack-form">
+            <select id="new-status" required>
+              <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+              <option value="IN_PROGRESS">IN_PROGRESS</option>
+              <option value="RESOLVED">RESOLVED</option>
+              <option value="CLOSED">CLOSED</option>
+            </select>
+            <input id="status-remarks" type="text" placeholder="Remarks for audit history">
+            <button type="submit" class="primary">Update Status</button>
+          </form>
+
+          <form id="reopen-form" class="stack-form" hidden>
+            <h3>Reopen Complaint</h3>
+            <input id="reopen-remarks" type="text" placeholder="Reason for reopening (required)" minlength="3" required>
+            <button type="submit">Reopen</button>
+          </form>
+
+          <div id="retry-email-wrap" hidden>
+            <h3>Email Dispatch</h3>
+            <button id="retry-email-btn" type="button">Retry Department Email</button>
+          </div>
+        </div>
+
+        <div>
+          <h3>Status History Timeline</h3>
+          <ol id="history-list" class="timeline"></ol>
+          <h3>Email Dispatch Logs</h3>
+          <ul id="email-list" class="timeline"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

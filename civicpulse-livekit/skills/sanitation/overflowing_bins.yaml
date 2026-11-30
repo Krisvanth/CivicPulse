@@ -1,0 +1,67 @@
+skill_id: sanitation/overflowing_bins
+department_key: sanitation
+department_name: Sanitation & Waste Management
+category: Overflowing garbage bins
+description: Public dustbins or community waste containers overflowing onto footpaths or roads.
+keywords:
+  - overflowing bin
+  - dustbin
+  - garbage bin
+  - dumpster
+  - कूड़ेदान
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - bin_count
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask for the exact location or landmark near the overflowing bin.
+  - Ask how long the bin has not been emptied.
+  - Ask about the severity (spilling onto road, odor, pests).
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Spilling across busy market, school, or hospital entrance"]
+    keywords: ["hospital", "school", "market", "blocking", "health hazard"]
+  - level: HIGH
+    conditions: ["Overflowing heavily with foul odor"]
+    keywords: ["overflowing", "severe", "smell", "stray"]
+  - level: MEDIUM
+    conditions: ["Full bin needing scheduled emptying"]
+    keywords: ["full", "moderate"]
+  - level: LOW
+    conditions: ["Bin nearing capacity"]
+    keywords: ["minor", "almost full"]
+routing:
+  department_key: sanitation
+  department_name: Sanitation & Waste Management
+  default_email: sanitation@civicpulse.test
+  jurisdiction: Municipal Solid Waste Management Division
+  sla_hours: 24
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Overflowing Garbage Bin {complaint_id} - {location}"
+  required_action: Empty the overflowing community bin, clear surrounding spilled waste, and restore regular pickup schedule.
+  include_fields: [location, landmark, bin_count, description, severity, duration]

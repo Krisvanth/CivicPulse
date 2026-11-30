@@ -1,0 +1,67 @@
+skill_id: transportation/bus_service
+department_key: transportation
+department_name: Transportation
+category: Bus service issues
+description: Irregular public bus schedules, skipped stops, overcrowding, or route cancellations.
+keywords:
+  - bus service
+  - bus late
+  - bus not coming
+  - bus route
+  - बस सेवा
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - route_number
+  - time_of_day
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Ask which area, bus stop, or route is experiencing service issues.
+  - Ask what the issue is (cancellations, long waits, skipped stops) and how severe the impact is.
+  - Ask how long this service disruption has been occurring.
+  - Collect citizen name and contact number.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Complete suspension of essential commuter route"]
+    keywords: ["cancelled", "no buses", "stranded", "emergency"]
+  - level: HIGH
+    conditions: ["Severe overcrowding or hour-long delays during peak hours"]
+    keywords: ["overcrowded", "severe", "skipping stops", "daily"]
+  - level: MEDIUM
+    conditions: ["Frequent delays"]
+    keywords: ["late", "irregular", "moderate"]
+  - level: LOW
+    conditions: ["Occasional minor schedule variance"]
+    keywords: ["minor", "occasional"]
+routing:
+  department_key: transportation
+  department_name: Transportation
+  default_email: transport@civicpulse.test
+  jurisdiction: Municipal Transport & Mobility Authority
+  sla_hours: 48
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Bus Service Issue {complaint_id} - {location}"
+  required_action: Review depot dispatch logs for the affected route and restore scheduled bus frequency.
+  include_fields: [location, route_number, time_of_day, description, severity, duration]

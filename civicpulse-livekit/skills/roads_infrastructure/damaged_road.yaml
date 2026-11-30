@@ -1,0 +1,68 @@
+skill_id: roads_infrastructure/damaged_road
+department_key: roads_infrastructure
+department_name: Roads & Infrastructure
+category: Damaged roads
+description: Broken, cracked, sunken, or washed-out road surfaces requiring resurfacing or structural repair.
+keywords:
+  - damaged road
+  - broken road
+  - road cracked
+  - road washed out
+  - सड़क खराब
+  - टूटी सड़क
+required_fields:
+  - citizen_name
+  - contact_number
+  - location
+  - description
+  - severity
+  - duration
+optional_fields:
+  - landmark
+  - affected_stretch
+field_validation_rules:
+  citizen_name:
+    field_type: string
+    min_length: 2
+  contact_number:
+    field_type: phone
+  location:
+    field_type: string
+    min_length: 4
+  description:
+    field_type: string
+    min_length: 10
+  severity:
+    field_type: enum
+    allowed_values: [LOW, MEDIUM, HIGH, CRITICAL]
+  duration:
+    field_type: duration
+    min_length: 2
+follow_up_instructions:
+  - Clarify the exact road or stretch affected if not already stated.
+  - Ask how severe the damage is and whether vehicles can pass safely.
+  - Ask how long the road has been in this condition.
+  - Collect citizen name and contact number if not provided.
+priority_rules:
+  - level: CRITICAL
+    conditions: ["Road completely impassable or caved in"]
+    keywords: ["caved in", "collapsed", "impassable", "washed out", "emergency"]
+  - level: HIGH
+    conditions: ["Heavy damage on busy road"]
+    keywords: ["severe", "major", "broken", "accidents"]
+  - level: MEDIUM
+    conditions: ["Cracked surface needing patching"]
+    keywords: ["cracked", "uneven", "moderate"]
+  - level: LOW
+    conditions: ["Minor surface wear"]
+    keywords: ["minor", "small"]
+routing:
+  department_key: roads_infrastructure
+  department_name: Roads & Infrastructure
+  default_email: roads@civicpulse.test
+  jurisdiction: Municipal Public Works Division
+  sla_hours: 72
+email_formatting:
+  subject_template: "[CivicPulse][{priority}] Damaged Road Complaint {complaint_id} - {location}"
+  required_action: Dispatch a roads engineer to assess structural damage and schedule resurfacing.
+  include_fields: [location, landmark, affected_stretch, description, severity, duration]
